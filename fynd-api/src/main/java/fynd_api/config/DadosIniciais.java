@@ -30,8 +30,8 @@ public class DadosIniciais implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        ajustarColunaStatus("produto");
-        ajustarColunaStatus("objeto");
+        corrigirStatusInvalido("produto");
+        corrigirStatusInvalido("objeto");
 
         deixarCategoriasMinusculas();
         CATEGORIAS_FIXAS.forEach(categoriaService::buscarOuCriar);
@@ -69,9 +69,12 @@ public class DadosIniciais implements CommandLineRunner {
         );
     }
 
-    private void ajustarColunaStatus(String tabela) {
-        jdbcTemplate.execute("ALTER TABLE " + tabela + " MODIFY status VARCHAR(20) NOT NULL");
-        jdbcTemplate.update("UPDATE " + tabela + " SET status = 'AGUARDANDO_DONO' WHERE status = 'AGUARDADNDO_DONO'");
+    // Compatível com PostgreSQL: o Hibernate já cria a coluna status como
+    // varchar(20) not null, então só corrigimos dados antigos com o typo.
+    private void corrigirStatusInvalido(String tabela) {
+        jdbcTemplate.update(
+                "UPDATE " + tabela + " SET status = 'AGUARDANDO_DONO' WHERE status = 'AGUARDADNDO_DONO'"
+        );
     }
 
     private void deixarCategoriasMinusculas() {
